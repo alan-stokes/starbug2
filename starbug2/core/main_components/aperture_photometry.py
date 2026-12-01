@@ -20,13 +20,13 @@ from astropy.io.fits import ImageHDU, PrimaryHDU, Header, HDUList
 from astropy.table import Column, Table, hstack
 from starbug2.constants import (
     ExitStates, TableColumn, ImageHeaderTags, NIRCAM_STRING, MIRI_STRING, DQ,
-    HeaderTags, FileExtensions)
+    HeaderTags, FileExtensions, Modes)
 from starbug2.core.star_bug_config import StarBugMainConfig
 from starbug2.interfaces.star_bug_interface import StarBugInterface
 from starbug2.routines.app_phot_routine import APPhotRoutine
 from starbug2.utilities.utils import (
     p_error, warn, ext_names, flux_to_pogson_mag, reindex, export_table,
-    get_data_path)
+    get_data_path, printf)
 
 
 class AperturePhotometry:
@@ -84,7 +84,94 @@ class AperturePhotometry:
         return detections
 
     @staticmethod
-    def aperture_correction(
+    def radius_from_enc_energy(
+            filter_string: str, ee_frac: float,
+            table_f_name: str | None, sub_array_label: str | None) -> float:
+        """
+        :param filter_string: the filter string
+        :type filter_string: str
+        :param ee_frac: the encircled energy
+        :type ee_frac: float
+        :param table_f_name: the table file name
+        :type table_f_name: str
+        :param sub_array_label: the sub array label
+        :type sub_array_label: str | None
+        :return: the radius value
+        :rtype: float
+        """
+        t_ap_corr = Table.read(table_f_name, format="fits")
+
+        if (len({TableColumn.EE_FRACTION, TableColumn.RADIUS} &
+                set(t_ap_corr.col_names)) != 2):
+            raise ValueError("invalid col_names size.")
+
+        # Crop down table
+        if HeaderTags.FILTER_LOWER in t_ap_corr.col_names:
+            t_ap_corr = t_ap_corr[
+                (t_ap_corr[HeaderTags.FILTER_LOWER] == filter_string)]
+
+        # Crop down table
+        if TableColumn.PUPIL in t_ap_corr.col_names:
+            t_ap_corr = t_ap_corr[t_ap_corr[TableColumn.PUPIL] == Modes.CLEAR]
+
+        # filter off to the specific subarray
+        if (sub_array_label is not None
+                and TableColumn.SUBARRAY in t_ap_corr.colnames):
+            t_ap_corr = t_ap_corr[
+                t_ap_corr[TableColumn.SUBARRAY] == sub_array_label]
+
+        return float(
+            np.interp(
+                ee_frac, t_ap_corr[TableColumn.EE_FRACTION],
+                t_ap_corr[TableColumn.RADIUS]))
+
+    @staticmethod
+    def calc_ap_corr(
+        filter_string: str, radius: float, sub_array_label: str | None,
+        table_f_name: str | None = None,
+        verbose: int | bool = 0) -> float:
+        """
+        Using CRDS ap_corr table, fit a curve to the radius vs ap_corr
+        columns and then return ap_corr to respective input radius
+
+        :param filter_string: the filter string
+        :type filter_string: str
+        :param radius: the radius
+        :type radius: float
+        :param sub_array_label: the sub array label
+        :type sub_array_label: str | None
+        :param table_f_name: the table file name
+        :type table_f_name: str
+        :param verbose: int for verbose.
+        :type verbose: int
+        :return: the ap_corr float.
+        :rtype: float
+        """
+
+        tmp: Table = Table.read(table_f_name, format="fits")
+        t_ap_corr: Table
+        if HeaderTags.FILTER_LOWER in tmp.colnames:
+            t_ap_corr = tmp[(tmp[HeaderTags.FILTER_LOWER] == filter_string)]
+        else:
+            t_ap_corr = tmp
+
+        if TableColumn.PUPIL in t_ap_corr.colnames:
+            t_ap_corr = t_ap_corr[t_ap_corr[TableColumn.PUPIL] == Modes.CLEAR]
+
+        if (sub_array_label is not None
+            and TableColumn.SUBARRAY in t_ap_corr.colnames):
+            t_ap_corr = t_ap_corr[
+                t_ap_corr[TableColumn.SUBARRAY] == sub_array_label]
+
+        ap_corr: float = float(np.interp(
+            radius, t_ap_corr[TableColumn.RADIUS],
+            t_ap_corr[TableColumn.AP_CORR]))
+        if verbose:
+            printf(f"-> estimating aperture correction: {ap_corr:.3g}\n")
+        return ap_corr
+
+    @staticmethod
+    def get_aperture_correction_values(
             config: StarBugMainConfig, info: dict[str, str],
             log: Callable[[str], None], filter_string: str,
             full_width_half_max: float, sub_array_label: str | None) -> (
@@ -112,10 +199,11 @@ class AperturePhotometry:
                  radius, sky inner radius, sky outer radius, aperture
                  correction factor).
         :rtype: Tuple[float, float, float, float]
+        :raises FileNotFoundError when the table_f_name does not exist
         """
         ap_corr_f_name: str | None = None
-        if _ap_corr_f_name := config.ap_corr_file_override:
-            ap_corr_f_name = _ap_corr_f_name
+        if config.ap_corr_file_override is not None:
+            ap_corr_f_name = config.ap_corr_file_override
         elif info.get(ImageHeaderTags.INSTRUMENT) == NIRCAM_STRING:
             ap_corr_f_name = os.path.join(
                 get_data_path(), "apcorr_nircam.fits")
@@ -123,22 +211,26 @@ class AperturePhotometry:
             ap_corr_f_name = os.path.join(
                 get_data_path(), "apcorr_miri.fits")
 
-        if ap_corr_f_name:
+        if ap_corr_f_name is not None and os.path.exists(ap_corr_f_name):
             log(f"-> apcorr file: {ap_corr_f_name}\n")
         else:
             warn("No apcorr file available for instrument\n")
+            raise FileNotFoundError("cant find the apcorr file.")
 
         radius: float = float(config.aperture_phot_radius)
         ee_frac: float = float(config.encircled_energy_fraction)
         sky_in: float = float(config.sky_annulus_inner_radius)
         sky_out: float = float(config.sky_annulus_outer_radius)
 
-        if ee_frac >= 0:
-            radius = APPhotRoutine.radius_from_enc_energy(
-                filter_string, ee_frac, ap_corr_f_name)
+        if ee_frac >= 0 and sub_array_label is not None:
+            radius = AperturePhotometry.radius_from_enc_energy(
+                filter_string, ee_frac, ap_corr_f_name, sub_array_label)
             if radius > 0:
                 log(
                     "-> calculating aperture radius from encircled energy\n")
+        else:
+            log("-> using aperture radius from config due to not using a"
+                " JWST fits file.")
 
         if radius <= 0:
             if (radius := full_width_half_max) > 0:
@@ -148,10 +240,14 @@ class AperturePhotometry:
                     "No valid aperture radius was detected. defaulting "
                     "to default value of 2")
                 radius = 2.0
-
-        ap_corr: float = APPhotRoutine.calc_ap_corr(
-            filter_string, radius, sub_array_label,
-            table_f_name=ap_corr_f_name, verbose=config.verbose_logs)
+        if sub_array_label is not None:
+            ap_corr: float = AperturePhotometry.calc_ap_corr(
+                filter_string, radius, sub_array_label,
+                table_f_name=ap_corr_f_name, verbose=config.verbose_logs)
+        else:
+            ap_corr = 1
+            log("Not using a JWST fits file, so aperture correction will "
+                "not be applied.")
         return radius, sky_in, sky_out, ap_corr
 
     # noinspection SpellCheckingInspection
@@ -221,7 +317,7 @@ class AperturePhotometry:
 
         # Aperture Correction
         radius, sky_in, sky_out, ap_corr = (
-            AperturePhotometry.aperture_correction(
+            AperturePhotometry.get_aperture_correction_values(
                 config, info, log, filter_string, full_width_half_max,
                 sub_array_label))
 

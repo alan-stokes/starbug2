@@ -55,7 +55,8 @@ GITHUB_RELEASE_URL = (
     "https://github.com/alan-stokes/starbug2/releases/download/TEST_DATA/")
 REQUIRED_FILES = [
     "image.fits", "psf.fits", f"ngc6822_{TEST_CUSTOM_FILTER}_i2d.fits",
-    "jw01234-c1003_t005_miri_f770w_i2d.fits"]
+    "jw01234-c1003_t005_miri_f770w_i2d.fits",
+    "jw12496-o007_t006_nircam_clear-f090w_i2d.fits"]
 
 
 def verify_test_data_exists() -> None:

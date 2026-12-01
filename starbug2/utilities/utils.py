@@ -30,9 +30,7 @@ from starbug2.constants import FileExtensions
 from starbug2.constants import (
     DEFAULT_COLOUR, TMP_OUT, TMP_FITS, TableColumn, HeaderTags,
     N_MIS_MATCHES, ExitStates, REST_SUCCESS_CODE, Units, ImageHeaderTags,
-    STARBUG_DATA_DIR, DEFAULT_BUNIT,
-)
-from starbug2.utilities.filters import STAR_BUG_FILTERS
+    STARBUG_DATA_DIR, DEFAULT_BUNIT, STAR_BUG_FILTERS)
 
 
 # different print methods (why are we not using loggers?)

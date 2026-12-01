@@ -19,8 +19,8 @@ from starbug2.constants import (
     JWST_MIRI_APCORR_0010_FITS_URL, JWST_NIRCAM_APCORR_0004_FITS_URL,
     JWST_MIRI_ABVEGA_OFFSET_URL, JWST_NIRCAM_ABVEGA_OFFSET_URL, NIRCAM,
     WEBBPSF_PATH_ENV_VAR, DetectorLengths, STARBUG_DATA_DIR, STAR_BUG_MIRI,
-    ExitStates)
-from starbug2.utilities.filters import STAR_BUG_FILTERS, FilterStruct
+    ExitStates, STAR_BUG_FILTERS)
+from starbug2.utilities.filters import FilterStruct
 from astropy.io import fits
 
 from starbug2.core.star_bug_config import StarBugMainConfig

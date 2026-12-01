@@ -22,8 +22,8 @@ from astropy.units import Quantity
 
 from starbug2.utilities import utils
 from starbug2.constants import (
-     STAR_BUG_MIRI, NIRCAM, MATCH_COLS, TableColumn, ExitStates, HeaderTags)
-from starbug2.utilities.filters import STAR_BUG_FILTERS
+     STAR_BUG_MIRI, NIRCAM, MATCH_COLS, TableColumn, ExitStates, HeaderTags,
+     STAR_BUG_FILTERS)
 from starbug2.matching.band_match import BandMatch
 from starbug2.matching.cascade_match import CascadeMatch
 from starbug2.matching.exact_value_match import ExactValueMatch

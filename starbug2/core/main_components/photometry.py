@@ -29,11 +29,11 @@ from photutils.psf import ImagePSF
 from starbug2.constants import (
     TableColumn, ExitStates, HeaderTags, SourceFlags, Units, ImageHeaderTags,
     MIRI_STRING, MIRI_IMAGE, DetectorLengths, NIRCAM, BGD_FILE, AP_FILE,
-    FileExtensions)
+    FileExtensions, STAR_BUG_FILTERS)
 from starbug2.core.star_bug_config import StarBugMainConfig
 from starbug2.interfaces.star_bug_interface import StarBugInterface
 from starbug2.routines.psf_phot_routine import PSFPhotRoutine
-from starbug2.utilities.filters import STAR_BUG_FILTERS, FilterStruct
+from starbug2.utilities.filters import FilterStruct
 from starbug2.utilities.utils import (
     flux_to_pogson_mag, p_error, parse_unit, warn, get_data_path,
     get_mj_ysr2jy_scale_factor, reindex)
