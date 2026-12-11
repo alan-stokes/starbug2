@@ -82,6 +82,19 @@ JWST_NIRCAM_ABVEGA_OFFSET_URL: Final[str] = (
     "jwst_nircam_abvegaoffset_0002.asdf"
 )
 
+# HASH DEFS
+STAR_BUG_MIRI: Final[int] = 1
+NIRCAM: Final[int] = 2
+NIRCAM_STRING: Final[str] = "NIRCAM"
+MIRI_STRING: Final[str] = "MIRI"
+# noinspection SpellCheckingInspection
+MIRI_IMAGE = "MIRIMAGE"
+
+class DetectorLengths(int, Enum):
+    NULL = 0
+    LONG = 1
+    SHORT = 2
+
 # as of 08/06/2023
 STAR_BUG_FILTERS: Final[dict[str, FilterStruct]] = {
     "F070W": FilterStruct(0.742, NIRCAM, DetectorLengths.SHORT),
@@ -348,21 +361,6 @@ class Modes(str, Enum):
     PSFP_HOT = "PSFPHOT"
     MATCH_OUTPUTS = "MATCHOUTPUTS"
     CLEAR = "CLEAR"
-
-
-# HASH DEFS
-STAR_BUG_MIRI: Final[int] = 1
-NIRCAM: Final[int] = 2
-NIRCAM_STRING: Final[str] = "NIRCAM"
-MIRI_STRING: Final[str] = "MIRI"
-# noinspection SpellCheckingInspection
-MIRI_IMAGE = "MIRIMAGE"
-
-
-class DetectorLengths(int, Enum):
-    NULL = 0
-    LONG = 1
-    SHORT = 2
 
 
 # enum unit

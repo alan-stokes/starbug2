@@ -13,14 +13,10 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>."""
 
-from typing import Final
-from starbug2.constants import (
-    NIRCAM, DetectorLengths, STAR_BUG_MIRI, PROBLEMATIC_FILTER_ID)
-
 
 # (struct) containing JWST filter info
 class FilterStruct:
-    # noinspection SpellCheckingInspection, PyPep8Naming
+    # noinspection SpellCheckingInspection
     def __init__(
             self, full_width_half_max: float, instr: int, length: int,
             nlambda: int | None = None):
@@ -50,7 +46,7 @@ class FilterStruct:
     def length(self) -> int:
         return self._length
 
-    # noinspection SpellCheckingInspection, PyPep8Naming
+    # noinspection SpellCheckingInspection
     @property
     def nlambda(self) -> int | None:
         return self._nlambda

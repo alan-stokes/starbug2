@@ -40,6 +40,8 @@ TEST_PSF_FITS: Final[str] = os.path.join(TEST_PATH, "psf.fits")
 TEST_NGC_FITS: Final[str] = os.path.join(TEST_PATH, "ngc6822_F770W_i2d.fits")
 TEST_JWST_FITS: Final[str] = os.path.join(
     TEST_PATH, "jw01234-c1003_t005_miri_f770w_i2d.fits")
+TEST_FILTER_090W_FITS: Final[str] = os.path.join(
+    TEST_PATH, "jw12496-o007_t006_nircam_clear-f090w_i2d.fits")
 TEST_README: Final[str] = os.path.join(TEST_PATH, "readme.txt")
 TEST_BLANK: Final[str] = str(os.path.join(str(TEST_PATH), "blank.fits"))
 TEST_AST_FILLED: Final[str] = str(
@@ -62,6 +64,7 @@ REQUIRED_FILES = [
 def verify_test_data_exists() -> None:
     # Check if the specific FITS file is missing
     if not (os.path.exists(TEST_IMAGE_FITS)
+            and os.path.exists(TEST_FILTER_090W_FITS)
             and os.path.exists(TEST_PSF_FITS)
             and os.path.exists(TEST_NGC_FITS)
             and os.path.exists(TEST_JWST_FITS)):
